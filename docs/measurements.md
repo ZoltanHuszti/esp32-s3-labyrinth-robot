@@ -153,3 +153,17 @@ The motor current path should use sufficiently thick wires, and the high-current
 The two-motor full-PWM test shows that the battery voltage experiences short transient drops, but the buck converter output remains stable.
 
 The current power supply setup appears acceptable for unloaded two-motor testing. Further testing is required under real robot load on the floor.
+
+## Dual VL53L0X test notes
+
+Two VL53L0X sensors are used on the same I2C bus.
+Since both sensors have the default address 0x29, XSHUT pins are used to initialize them one by one and assign new addresses.
+
+Final addresses:
+- Right ToF: 0x30
+- Front ToF: 0x31
+
+Important hardware notes:
+- Sensors need proper VCC and GND connection.
+- ESP32 and sensor ground must be common.
+- XSHUT pins must match the physical sensor orientation.

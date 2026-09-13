@@ -6,24 +6,7 @@
 #include "controller.h"
 #include "test_profile.h"
 #include "tof.h"
-
-// ENCODER pins
-#define LEFT_ENC_A_PIN 17
-#define LEFT_ENC_B_PIN 18
-#define RIGHT_ENC_A_PIN 19
-#define RIGHT_ENC_B_PIN 20
-
-// MOTOR pins
-#define LEFT_MOTOR_IN1_PIN 9
-#define LEFT_MOTOR_IN2_PIN 10 
-#define RIGHT_MOTOR_IN3_PIN 11
-#define RIGHT_MOTOR_IN4_PIN 12
-
-// ToF pins
-#define I2C_SDA_PIN 4
-#define I2C_SCL_PIN 5
-#define FRONT_TOF_XSHUT 6
-#define RIGHT_TOF_XSHUT 7
+#include "pins.h"
 
 #define SAMPLING_TIME_MS 25
 
