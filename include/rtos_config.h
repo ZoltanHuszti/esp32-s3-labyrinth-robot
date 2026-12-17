@@ -1,0 +1,4 @@
+#pragma once
+
+#define SENSOR_TASK_PERIOD_MS 100
+#define SENSOR_DATA_TIMEOUT_MS 300

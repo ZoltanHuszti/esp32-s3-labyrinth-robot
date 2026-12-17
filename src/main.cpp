@@ -1,5 +1,6 @@
 #include <Arduino.h>
 #include <Wire.h>
+#include <freertos/queue.h>
 
 #include "encoder.h"
 #include "motor.h"
@@ -7,6 +8,9 @@
 #include "test_profile.h"
 #include "tof.h"
 #include "pins.h"
+#include "sensor_task.h"
+#include "navigation_task.h"
+#include "sensor_data.h"
 
 #define SAMPLING_TIME_MS 25
 
@@ -29,94 +33,47 @@ void setup()
 
     tof_init(tofConfig);
 
+    QueueHandle_t sensorQueue = xQueueCreate(1, sizeof(SensorData));
+
+    if (sensorQueue == nullptr)
+    {
+        Serial.println("Failed to create sensor queue");
+        return;
+    }
+
+    BaseType_t sensTaskRes = xTaskCreate(
+        sensorTask,
+        "SensorTask",
+        4096,
+        sensorQueue,
+        1,
+        nullptr
+    );
+
+    BaseType_t NaviTaskRes = xTaskCreate(
+        navigationTask,
+        "NavigationTask",
+        4096,
+        sensorQueue,
+        1,
+        nullptr
+    );
+
+    if (sensTaskRes != pdPASS)
+    {
+        Serial.println("ERROR: SensorTask creation failed");
+    }
+
+    if (NaviTaskRes != pdPASS)
+    {
+        Serial.println("ERROR: NavigationTask creation failed");
+    }
+
     Serial.println("ESP32-S3 Labyrinth Robot - ToF test");
     delay(2000);
 }
 
 void loop()
 {
-    // static uint32_t lastControl = millis();
-
-    // uint32_t now = millis();
-
-    // if (now - lastControl >= SAMPLING_TIME_MS)
-    // {
-    //     float dt = (now - lastControl) / 1000.0f;
-    //     lastControl = now;
-
-    //     float leftTargetSpeed; // Target speed in counts/s (example value, adjust as needed)
-    //     float rightTargetSpeed; // Target speed in counts/s (example value, adjust as needed)
-
-    //     uint32_t testTime = millis() % 6000;
-
-    //     if(testTime < 4000)
-    //     {
-    //         leftTargetSpeed = -3000.0f;
-    //         rightTargetSpeed = 3000.0f;
-    //     }
-    //     else
-    //     {
-    //         leftTargetSpeed = 0.0f;
-    //         rightTargetSpeed = 0.0f;
-    //     }
-        
-    //     float leftMotorMeasuredSpeed = leftMotorSpeed(dt);
-    //     float rightMotorMeasuredSpeed = rightMotorSpeed(dt);
-
-    //     float leftError = calcError(leftTargetSpeed, leftMotorMeasuredSpeed);
-    //     float rightError = calcError(rightTargetSpeed, rightMotorMeasuredSpeed);
-
-    //     int leftPWM = leftPI_update(leftError, dt);
-    //     int rightPWM = rightPI_update(rightError, dt);
-
-    //     leftMotorSet(leftPWM);
-    //     rightMotorSet(rightPWM);
-
-    //     Serial.print("TargetL [counts/s]: ");
-    //     Serial.print(leftTargetSpeed);
-    //     Serial.print(" | MeasuredL [counts/s]: ");
-    //     Serial.print(leftMotorMeasuredSpeed);
-    //     Serial.print(" | ErrorL: ");
-    //     Serial.print(leftError);
-    //     Serial.print(" | PWML: ");
-    //     Serial.print(leftPWM);
-
-    //     Serial.print(" || TargetR [counts/s]: ");
-    //     Serial.print(rightTargetSpeed);
-    //     Serial.print(" | MeasuredR [counts/s]: ");
-    //     Serial.print(rightMotorMeasuredSpeed);
-    //     Serial.print(" | ErrorR: ");
-    //     Serial.print(rightError);
-    //     Serial.print(" | PWMR: ");
-    //     Serial.println(rightPWM);
-    // }
-
-    static uint32_t lastRead = 0;
-    uint32_t now = millis();
-
-    if (now - lastRead >= 100)
-    {
-        lastRead = now;
-
-        uint16_t rightDistance = getRightDistance();
-        uint16_t frontDistance = getFrontDistance();
-
-        Serial.print("Front [mm]: ");
-        Serial.print(frontDistance);
-
-        if (frontToFTimeout())
-        {
-            Serial.print(" FRONT_TIMEOUT");
-        }
-
-        Serial.print(" | Right [mm]: ");
-        Serial.print(rightDistance);
-
-        if (rightToFTimeout())
-        {
-            Serial.print(" RIGHT_TIMEOUT");
-        }
-
-        Serial.println();
-    }
+    vTaskDelay(pdMS_TO_TICKS(1000));
 }
