@@ -1,6 +1,13 @@
-#ifndef NAVIGATION_TASK_H
-#define NAVIGATION_TASK_H
+#pragma once
+
+#include <freertos/FreeRTOS.h>
+#include <freertos/queue.h>
+
+struct NavigationTaskParams
+{
+    QueueHandle_t tofQueue;
+    QueueHandle_t encoderSnapshotQueue;
+    QueueHandle_t motorCommandQueue;
+};
 
 void navigationTask(void *pvParameters);
-
-#endif

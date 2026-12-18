@@ -1,5 +1,4 @@
-#ifndef TOF_H
-#define TOF_H
+#pragma once
 
 #include <Arduino.h>
 
@@ -18,5 +17,3 @@ uint16_t getFrontDistance();
 
 bool rightToFTimeout();
 bool frontToFTimeout();
-
-#endif

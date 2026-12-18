@@ -1,7 +1,7 @@
 #pragma once
 #include <stdint.h>
 
-struct SensorData
+struct ToFData
 {
     uint16_t frontDistance;
     uint16_t rightDistance;

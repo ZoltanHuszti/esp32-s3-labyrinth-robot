@@ -1,45 +1,75 @@
+
 #include "navigation_task.h"
-#include "sensor_data.h"
+#include "tof_data.h"
+#include "encoder_snapshot.h"
+#include "motor_command.h"
 #include "rtos_config.h"
 
 #include <Arduino.h>
-#include "freertos/FreeRTOS.h"
-#include "freertos/task.h"
-#include "freertos/queue.h"
+#include <freertos/task.h>
+#include <freertos/queue.h>
 
 void navigationTask(void *pvParameters)
 {
-    QueueHandle_t queue = static_cast<QueueHandle_t>(pvParameters);
+    NavigationTaskParams *params = static_cast<NavigationTaskParams*>(pvParameters);
 
-    SensorData receivedData;    
+    ToFData tofData{};
+    EncoderSnapshot encoderData{};
 
     for (;;)
     {
+        // 1. Wait for new ToF data
         BaseType_t result = xQueueReceive(
-            queue,
-            &receivedData,
-            pdMS_TO_TICKS(SENSOR_DATA_TIMEOUT_MS)
+            params->tofQueue,
+            &tofData,
+            pdMS_TO_TICKS(TOF_DATA_TIMEOUT_MS)
         );
 
+        // Default command: stop
+        MotorCommand command{};
+        command.leftTargetSpeed = 0.0f;
+        command.rightTargetSpeed = 0.0f;
+
         if (result != pdPASS)
-        {           
-            Serial.println("Sensor data timeout");
-            continue;
-        }
-
-        if (!receivedData.frontValid || !receivedData.rightValid)
         {
-            Serial.println("Invalid sensor measurement");
-            continue;
+            Serial.println("ToF data timeout");
         }
-
-        if (millis() - receivedData.timestamp > SENSOR_DATA_TIMEOUT_MS)
+        else if (!tofData.frontValid || !tofData.rightValid)
         {
-            Serial.println("Stale sensor data");
-            continue;
+            Serial.println("Invalid ToF measurement");
+        }
+        else if (millis() - tofData.timestamp > TOF_DATA_TIMEOUT_MS)
+        {
+            Serial.println("Stale ToF data");
+        }
+        else
+        {
+            // 2. Read the latest encoder snapshot
+            BaseType_t encoderResult = xQueuePeek(
+                params->encoderSnapshotQueue,
+                &encoderData,
+                0
+            );
+
+            if (encoderResult == pdPASS)
+            {
+                // TODO: Check encoder snapshot freshness
+                // TODO: Calculate robot odometry
+                // TODO: Calculate navigation target speeds
+
+                Serial.print("Encoder L: ");
+                Serial.print(encoderData.leftCount);
+                Serial.print(" | R: ");
+                Serial.println(encoderData.rightCount);
+            }
         }
 
-        Serial.print("Navigation received: ");
-        Serial.println(receivedData.frontDistance);
+        // 3. Publish motor command
+        command.timestampMs = millis();
+
+        xQueueOverwrite(
+            params->motorCommandQueue,
+            &command
+        );
     }
 }

@@ -1,5 +1,5 @@
-#include "sensor_task.h"
-#include "sensor_data.h"
+#include "tof_task.h"
+#include "tof_data.h"
 #include "rtos_config.h"
 #include "tof.h"
 
@@ -8,11 +8,11 @@
 #include <freertos/task.h>
 #include <freertos/queue.h>
 
-void sensorTask(void *pvParameters)
+void tofTask(void *pvParameters)
 {
     QueueHandle_t queue = static_cast<QueueHandle_t>(pvParameters);
 
-    const TickType_t period = pdMS_TO_TICKS(SENSOR_TASK_PERIOD_MS);
+    const TickType_t period = pdMS_TO_TICKS(TOF_TASK_PERIOD_MS);
     TickType_t lastWakeTime = xTaskGetTickCount();
 
     for (;;)
@@ -26,7 +26,7 @@ void sensorTask(void *pvParameters)
         // With five ToF sensors, each measurement should have its own
         // validity status and timestamp to detect stale or failed readings.
 
-        SensorData data;
+        ToFData data;
 
         data.frontDistance = getFrontDistance();
         data.rightDistance = getRightDistance();
